@@ -5,46 +5,26 @@ serve:
       enabled: true
       allowed_origins:
         - http://localhost:3000
-        - http://localhost:4455
       allowed_methods:
         - POST
         - GET
-        - PUT
-        - DELETE
       allowed_headers:
-        - Authorization
         - Content-Type
-        - X-Session-Token
         - X-CSRF-Token
   admin:
     base_url: http://localhost:4434/
-
-dsn: postgres://asest:asest123@postgres:5432/asest?sslmode=disable
-
-log:
-  level: debug
 
 identity:
   schemas:
     - id: default
       url: file:///etc/config/kratos/identity.schema.json
+  default_schema_id: default
 
 selfservice:
-  default_browser_return_url: http://localhost:3000/
+  default_browser_return_url: http://localhost:3000/dashboard
   flows:
     error:
       ui_url: http://localhost:3000/error
-    settings:
-      ui_url: http://localhost:3000/settings
-      privileged_session_max_age: 15m
-    recovery:
-      enabled: true
-      ui_url: http://localhost:3000/recovery
-    verification:
-      enabled: true
-      ui_url: http://localhost:3000/verification
-      after:
-        default_browser_return_url: http://localhost:3000/
     login:
       ui_url: http://localhost:3000/login
       lifespan: 10m
@@ -55,26 +35,6 @@ selfservice:
         password:
           hooks:
             - hook: session
-
-# Disable CSRF protection for development
-serve:
-  public:
-    base_url: http://localhost:4433/
-    cors:
-      enabled: true
-      allowed_origins:
-        - http://localhost:3000
-        - http://localhost:4455
-      allowed_methods:
-        - POST
-        - GET
-        - PUT
-        - DELETE
-      allowed_headers:
-        - Authorization
-        - Content-Type
-        - X-Session-Token
-        - X-CSRF-Token
 
 session:
   cookie:
@@ -90,6 +50,7 @@ hashers:
     salt_length: 16
     key_length: 16
 
+# Kratos insists on a mail server, but nothing here sends mail
 courier:
   smtp:
-    connection_uri: smtps://test:test@localhost:1025/?skip_ssl_verify=true
+    connection_uri: smtp://localhost:1025/?disable_starttls=true

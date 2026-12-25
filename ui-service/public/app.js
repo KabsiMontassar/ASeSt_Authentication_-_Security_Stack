@@ -1,11 +1,14 @@
-// ASeSt UI - Main Application Script
+// SecureFlow UI - Main Application Script
 
 // Utility functions
 function showMessage(elementId, message, type = 'info') {
     const element = document.getElementById(elementId);
     if (!element) return;
 
-    element.innerHTML = `<div class="message ${type}">${message}</div>`;
+    const box = document.createElement('div');
+    box.className = `message ${type}`;
+    box.textContent = message;
+    element.replaceChildren(box);
 }
 
 function clearMessages(elementId) {
@@ -19,37 +22,10 @@ function redirectTo(path) {
     window.location.href = path;
 }
 
-function getCookie(name) {
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return parts.pop().split(';').shift();
-    return null;
-}
-
-function setCookie(name, value, days = 30, path = '/', secure = false, sameSite = 'lax') {
-    const expires = new Date();
-    expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
-    
-    let cookieString = `${name}=${value};expires=${expires.toUTCString()};path=${path};SameSite=${sameSite}`;
-    
-    if (secure) {
-        cookieString += ';Secure';
-    }
-    
-    document.cookie = cookieString;
-}
-
-function deleteCookie(name, path = '/') {
-    document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=${path}`;
-}
-
-// Helper function to clear all authentication-related cookies
-function clearAuthCookies() {
-    const authCookies = ['ory_kratos_session', 'csrf_token', 'ory_kratos_continuity'];
-    authCookies.forEach(cookie => {
-        deleteCookie(cookie, '/');
-        deleteCookie(cookie, '');
-    });
+// The server ends the session and clears the cookies
+async function logout() {
+    await fetch('/api/logout', { method: 'POST' });
+    redirectTo('/');
 }
 
 // Helper function to extract CSRF token from Kratos flow response
@@ -88,32 +64,12 @@ async function updateNavigation() {
 
     if (session) {
         nav.innerHTML = `
-            <span>Welcome, ${session.identity?.traits?.email || 'User'}</span>
+            <span id="welcome"></span>
             <a href="/dashboard">Dashboard</a>
             <button id="logoutBtn">Logout</button>
         `;
-
-        // Add logout handler
-        document.getElementById('logoutBtn').addEventListener('click', async () => {
-            try {
-                // Use axios with proper credentials
-                const logoutResponse = await axios.post('/api/logout', {}, {
-                    withCredentials: true,
-                    validateStatus: function (status) {
-                        return status >= 200 && status < 500; // Accept all responses
-                    }
-                });
-                
-                console.log('Logout response:', logoutResponse.status);
-                clearAuthCookies();
-                redirectTo('/');
-            } catch (error) {
-                console.error('Logout error:', error);
-                // Clear cookies anyway in case of error
-                clearAuthCookies();
-                redirectTo('/');
-            }
-        });
+        document.getElementById('welcome').textContent = session.identity.traits.email;
+        document.getElementById('logoutBtn').addEventListener('click', logout);
     } else {
         nav.innerHTML = `
             <button id="loginBtn">Login</button>

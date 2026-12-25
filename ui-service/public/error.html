@@ -3,40 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Authentication Error - ASeSt</title>
+    <title>Authentication Error - SecureFlow</title>
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
     <div class="container">
         <header class="header">
             <div class="logo">
-                <h1>ASeSt</h1>
+                <h1>SecureFlow</h1>
                 <p>Authentication & Security Stack</p>
             </div>
             <nav class="nav">
                 <a href="/" class="nav-link">Home</a>
                 <a href="/login" class="nav-link">Login</a>
-                <a href="/register" class="nav-link">Register</a>
+                <a href="/registration" class="nav-link">Register</a>
             </nav>
         </header>
 
         <main class="main">
             <div class="error-card">
-                <div class="error-icon">⚠️</div>
                 <h2>Authentication Error</h2>
                 <div id="errorMessage">
                     <p>An authentication error occurred. Please try again.</p>
                 </div>
                 <div class="error-actions">
                     <a href="/login" class="btn btn-primary">Try Login Again</a>
-                    <a href="/register" class="btn btn-secondary">Create New Account</a>
+                    <a href="/registration" class="btn btn-secondary">Create New Account</a>
                     <a href="/" class="btn btn-outline">Back to Home</a>
                 </div>
             </div>
         </main>
 
         <footer class="footer">
-            <p>&copy; 2024 ASeSt Authentication Stack. Built with Kratos & Oathkeeper.</p>
+            <p>SecureFlow. Built with Kratos & Oathkeeper.</p>
         </footer>
     </div>
 
@@ -69,7 +68,7 @@
                     message = errorDescription || 'An authentication error occurred.';
             }
 
-            errorMessage.innerHTML = `<p>${message}</p>`;
+            errorMessage.textContent = message;
         }
 
         // Auto-redirect after 10 seconds
