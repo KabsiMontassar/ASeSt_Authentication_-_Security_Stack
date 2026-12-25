@@ -34,8 +34,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error('CSRF token not found in flow response');
             }
 
-            console.log('CSRF Token:', csrfToken);
-
             // Submit login
             showMessage('messages', 'Signing you in...', 'info');
 

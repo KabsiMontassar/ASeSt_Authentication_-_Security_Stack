@@ -54,8 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error('CSRF token not found in flow response');
             }
 
-            console.log('CSRF Token:', csrfToken);
-
             // Submit registration
             showMessage('messages', 'Creating your account...', 'info');
             console.log('Submitting registration directly to Kratos:', 'http://localhost:4433/self-service/registration?flow=' + flowId);
@@ -92,12 +90,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (registrationResponse.status === 200 || registrationResponse.status === 201) {
-                showMessage('messages', 'Account created successfully! Please check your email for verification.', 'success');
+                showMessage('messages', 'Account created! Opening your dashboard...', 'success');
 
-                // Redirect to login after a delay
                 setTimeout(() => {
-                    redirectTo('/login');
-                }, 3000);
+                    redirectTo('/dashboard');
+                }, 1000);
                 return;
             }
 

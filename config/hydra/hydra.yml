@@ -1,5 +1,3 @@
-dsn: postgres://asest:asest123@postgres:5432/asest?sslmode=disable
-
 serve:
   public:
     port: 4444
@@ -9,20 +7,13 @@ serve:
 urls:
   self:
     issuer: http://localhost:4444/
-  consent: http://localhost:3000/consent
-  login: http://localhost:3000/login
+  consent: http://localhost:3000/oauth/consent
+  login: http://localhost:3000/oauth/login
   error: http://localhost:3000/error
 
-oidc:
-  subject_identifiers:
-    supported_types:
-      - pairwise
-      - public
-    pairwise:
-      salt: "some-random-salt"
+# The gateway and the service read the token themselves, so it has to be a JWT
+strategies:
+  access_token: jwt
 
-log:
-  level: debug
-
-oauth2:
-  expose_internal_errors: true
+ttl:
+  access_token: 15m

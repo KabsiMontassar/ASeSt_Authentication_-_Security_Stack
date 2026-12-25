@@ -1,52 +1,37 @@
 #!/bin/bash
+# Run once after `docker compose up -d`. Running it again changes nothing.
+set -euo pipefail
+cd "$(dirname "$0")"
+set -a; . ./.env; set +a
 
-# Load environment variables
-if [ -f .env ]; then
-  export $(cat .env | grep -v '^#' | xargs)
+wait_for() {
+  for _ in $(seq 60); do curl -sf "$1" >/dev/null && return; sleep 1; done
+  echo "❌ $1 did not answer"; exit 1
+}
+wait_for http://localhost:4445/health/ready
+wait_for http://localhost:8210/v1/sys/health
+
+# The web interface is an OAuth 2.0 client of Hydra
+if ! curl -sf http://localhost:4445/clients/ui-service >/dev/null; then
+  curl -sf -o /dev/null -X POST http://localhost:4445/clients -H 'Content-Type: application/json' -d '{
+    "client_id": "ui-service",
+    "client_secret": "'"$OAUTH_CLIENT_SECRET"'",
+    "grant_types": ["authorization_code"],
+    "response_types": ["code"],
+    "scope": "openid api",
+    "redirect_uris": ["http://localhost:3000/oauth/callback"],
+    "token_endpoint_auth_method": "client_secret_post"
+  }'
 fi
 
-echo "Waiting for services to be ready..."
+# A sample secret. In development mode, Vault forgets it when it restarts
+SECRET=http://localhost:8210/v1/secret/data/myapp
+if ! curl -sf -o /dev/null -H "X-Vault-Token: $VAULT_TOKEN" $SECRET; then
+  curl -sf -o /dev/null -X POST -H "X-Vault-Token: $VAULT_TOKEN" -d '{"data": {"api_key": "sample-value"}}' $SECRET
+fi
 
-# Override VAULT_ADDR for external access
-VAULT_ADDR="http://localhost:8210"
-
-# Wait for PostgreSQL
-until docker compose exec -T postgres pg_isready -U ${POSTGRES_USER}; do
-  echo "Waiting for PostgreSQL..."
-  sleep 2
-done
-
-# Wait for Vault
-until curl -s ${VAULT_ADDR}/v1/sys/health > /dev/null; do
-  echo "Waiting for Vault..."
-  sleep 2
-done
-
-echo "Services are ready. Initializing..."
-
-# Initialize Vault
-curl -X POST -H "X-Vault-Token: ${VAULT_TOKEN}" -d '{"type": "kv-v2"}' ${VAULT_ADDR}/v1/sys/mounts/secret
-
-# Add a sample secret
-curl -X POST -H "X-Vault-Token: ${VAULT_TOKEN}" -d '{"data": {"api_key": "sample-api-key-123", "db_password": "secret-db-pass"}}' ${VAULT_ADDR}/v1/secret/data/myapp
-
-echo "Vault initialized with sample secrets."
-
-# Create sample database table
-docker compose exec -T postgres psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} -c "
-CREATE TABLE IF NOT EXISTS users (
-  id VARCHAR(255) PRIMARY KEY,
-  email VARCHAR(255) UNIQUE,
-  name VARCHAR(255)
-);
-
-INSERT INTO users (id, email, name) VALUES
-  ('alice', 'alice@example.com', 'Alice Admin'),
-  ('bob', 'bob@example.com', 'Bob User'),
-  ('charlie', 'charlie@example.com', 'Charlie Finance')
-ON CONFLICT (id) DO NOTHING;
-"
-
-echo "Database initialized with sample users."
-
-echo "Initialization complete!"
+wait_for http://localhost:4433/health/ready
+wait_for http://localhost:4456/health/ready
+wait_for "http://localhost:${SERVICE_PORT:-8080}/health"
+wait_for http://localhost:3000/health
+echo "✅ Ready: http://localhost:3000"
